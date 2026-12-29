@@ -39,7 +39,7 @@ Run the client to send print jobs to a printer:
 usage: pyprintlpr client [-h] -a ADDRESS [-p PORT]
                          (-P | -s LIST | -S LIST | -R LIST | -f PRINT_FILE)
                          [-d] [-e] [-q QUEUE] [-r] [-t TIMEOUT]
-                         [-b RECV_BUFFER] [-u USERNAME] [-l LABEL]
+                         [-L] [-b RECV_BUFFER] [-u USERNAME] [-l LABEL]
                          [-j JOB_NAME]
 
 RAW and LPR print client.
@@ -67,6 +67,7 @@ options:
   -q QUEUE, --queue QUEUE
                         Queue name; default queue name is "PASSTHRU"
   -r, --reserved        Use reserved port range 721-731 (RFC 1179 requirement)
+  -L, --lpr             Use LPR framing on the specified port (including non-standard ports)
   -t TIMEOUT, --timeout TIMEOUT
                         Timeout (default: 5.0 seconds)
   -b RECV_BUFFER, --buffer RECV_BUFFER
@@ -86,6 +87,7 @@ Notes:
 
 - Use the `epson` flag to send Epson-specific headers/footers
 - Use the `reserved` flag to comply with RFC 1179 reserved port requirements
+- Use the `lpr` flag to use LPR framing on a non-standard port
 - Debugging: Enable logging for protocol analysis
 
 ### Server/Proxy
@@ -166,6 +168,9 @@ with LprClient('192.168.1.100', port="LPR", queue='PASSTHRU') as printer:
 
     - **use_reserved_port** (`bool`, default: `False`):  
       If `True`, attempts to use a reserved source port (721-731) as required by RFC 1179 for LPR protocol.
+
+    - **force_lpr** (`bool`, default: `False`):
+      If `True`, uses LPR framing on the configured destination port. This is useful for LPD services listening on a non-standard port.
 
 - Methods:
 

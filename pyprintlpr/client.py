@@ -36,7 +36,8 @@ class LprClient:
                  job_name: Optional[str] = None,
                  file_name: Optional[str] = None,
                  label: Optional[str] = None,
-                 use_reserved_port: bool = False):
+                 use_reserved_port: bool = False,
+                 force_lpr: bool = False):
         """
         Initialize LprClient instance.
         
@@ -51,6 +52,7 @@ class LprClient:
             file_name: File name for LPR jobs (default: job_name)
             label: Label for the job (optional, used to set the name of source file)
             use_reserved_port: Use reserved port range 721-731 (RFC 1179 requirement)
+            force_lpr: Use LPR framing on any port instead of only port 515
         """
         self.hostname = hostname
         self.client_hostname = socket.gethostname()
@@ -72,6 +74,7 @@ class LprClient:
         self.file_name = file_name or job_name
         self.label = label or None
         self.use_reserved_port = use_reserved_port
+        self.force_lpr = force_lpr
 
         # Define general printer sequences
         self.LF = b'\n'     # 0x0A
@@ -93,7 +96,7 @@ class LprClient:
         self.sock.settimeout(self.timeout)
         
         # RFC 1179 requires source port to be in range 721-731 for LPR
-        if self.port == 515 and self.use_reserved_port:
+        if (self.port == 515 or self.force_lpr) and self.use_reserved_port:
             # Try to bind to a reserved port (721-731) as per RFC 1179
             for source_port in range(721, 732):
                 try:
@@ -123,7 +126,7 @@ class LprClient:
         """Send raw bytes to the printer."""
         if not self.sock:
             raise RuntimeError("Not connected to printer")
-        if self.port == 515:  # LPR protocol
+        if self.port == 515 or self.force_lpr:  # LPR protocol
             try:
                 self._print_lpr(data)
             except Exception as e:
@@ -412,6 +415,13 @@ def main():
         help='Use reserved port range 721-731 (RFC 1179 requirement)'
     )
     parser.add_argument(
+        '-L',
+        '--lpr',
+        dest='force_lpr',
+        action='store_true',
+        help='Use LPR framing on the specified port (including non-standard ports)'
+    )
+    parser.add_argument(
         '-t',
         '--timeout',
         dest='timeout',
@@ -502,7 +512,8 @@ def main():
             job_name=args.job_name,
             file_name=getattr(args.print_file, 'name', None) if hasattr(args, 'print_file') and args.print_file else None,
             label=args.label,
-            use_reserved_port=args.use_reserved_port
+            use_reserved_port=args.use_reserved_port,
+            force_lpr=args.force_lpr
         ) as lpr:
             if args.print_queue:
                 # Send the 'Print any waiting jobs' command (0x01) to the specified queue
